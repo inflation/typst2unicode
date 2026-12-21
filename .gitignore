@@ -1,0 +1,9 @@
+node_modules/
+target/
+.wrangler/
+dist/
+public/*.wasm.gz
+public/preview-worker.js
+public/examples.json
+.dev.vars*
+.env*

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "typst2unicode",
+  "build": {
+    "command": "node build.js",
+    "watch_dir": [
+      "preview-worker.js",
+      "compiler.js",
+      "equations.rs",
+      "Cargo.toml",
+      "Cargo.lock",
+      "build.js",
+      "examples.js",
+      "public/unicode.js",
+    ],
+  },
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./public" },
+}

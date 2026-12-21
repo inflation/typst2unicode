@@ -1,0 +1,22 @@
+[package]
+name = "equations"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "equations.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+typst = "0.15.1"
+typst-layout = "0.15.1"
+typst-html = "0.15.1"
+typst-svg = "0.15.1"
+serde_json = "1"
+comemo = "0.5.1"
+
+[profile.release]
+opt-level = "s"
+strip = true
+codegen-units = 32

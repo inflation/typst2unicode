@@ -1,0 +1,21 @@
+{
+  "name": "typst2unicode",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "smoke": "node smoke.js",
+    "lint": "oxlint .",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node build.js && node --test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "wrangler": "^4.176.0"
+  }
+}

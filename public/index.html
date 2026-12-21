@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Typst to Unicode</title>
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>∑</b> typst2unicode
+        <a href="https://typst.app/docs/reference/math/">Typst math guide ↗</a>
+      </header>
+      <h1>Typst <span>→</span> Unicode</h1>
+      <p>Type a math expression and copy the result as plain text.</p>
+      <section class="editor" aria-label="Equation editor">
+        <article>
+          <div><label for="source">Typst</label><button id="clear">Clear</button></div>
+          <textarea
+            id="source"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Enter Typst math…"
+          >
+sum_(i=1)^n i = frac(n(n+1), 2)</textarea>
+        </article>
+        <article>
+          <div>
+            <label for="output">Unicode</label>
+            <label class="option"
+              ><input type="checkbox" id="italic" checked /> Italic variables</label
+            >
+            <button id="copy" aria-live="polite">Copy</button>
+          </div>
+          <textarea id="output" readonly placeholder="Your result…"></textarea>
+        </article>
+        <figure>
+          <figcaption>Live preview <small id="status" role="status"></small></figcaption>
+          <section id="equation" hidden></section>
+        </figure>
+      </section>
+      <aside id="cheatsheet" aria-labelledby="reference">
+        <div class="filters">
+          <h2 id="reference">Typst math cheat sheet</h2>
+          <input
+            id="search"
+            type="search"
+            aria-label="Search the cheat sheet"
+            placeholder="Search notation or symbols"
+          />
+          <select id="topic" aria-label="Filter by topic">
+            <option value="">All topics</option>
+          </select>
+        </div>
+        <p id="hint">
+          Select an example to replace the equation.
+          <button id="restore" hidden>Restore my equation</button>
+        </p>
+        <p id="matches" role="status"></p>
+        <div id="examples"></div>
+      </aside>
+      <footer>
+        Equations stay in your browser. Unsupported scripts keep their ^ or _ notation.
+      </footer>
+    </main>
+  </body>
+</html>

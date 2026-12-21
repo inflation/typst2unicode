@@ -91,10 +91,21 @@ textarea {
 }
 #output {
   font:
-    28px/1.5 NewCM,
+    28px/1.5 NewCMText,
     "Cambria Math",
     serif;
   color: #184d3c;
+}
+#output.circumflex {
+  font-family: "Cambria Math", serif;
+}
+#output.stacked {
+  font:
+    22px/1 Consolas,
+    "Segoe UI Symbol",
+    NewCMText,
+    monospace;
+  white-space: pre;
 }
 textarea:focus {
   outline: 2px solid #388465;
@@ -167,6 +178,13 @@ img:not([hidden]) {
 @font-face {
   font-family: NewCM;
   src: url("./NewCMMath-Regular.otf") format("opentype");
+}
+/* NewCM radicals need the vertical positioning supplied by MathML.
+   In plain text, let the system font draw √, ∛ and ∜ on the baseline. */
+@font-face {
+  font-family: NewCMText;
+  src: url("./NewCMMath-Regular.otf") format("opentype");
+  unicode-range: U+0000-2219, U+221D-10FFFF;
 }
 #equation:not([hidden]) {
   display: block;
@@ -277,7 +295,7 @@ h2 {
 }
 #examples button:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
   gap: 5px 12px;
   text-align: left;
@@ -309,6 +327,11 @@ h2 {
     serif;
   text-align: right;
   white-space: pre-wrap;
+}
+#examples math {
+  font-size: 21px;
+  margin: 0;
+  white-space: normal;
 }
 @media (max-width: 800px) {
   #examples {

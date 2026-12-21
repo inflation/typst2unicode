@@ -71,7 +71,7 @@ const topics = {
     ["Column vector", "vec(a, b)"],
     ["Matrix", "mat(1,2;3,4)"],
     ["Augmented matrix", "mat(1,2;3,4,augment:#1)"],
-    ["Cases", "cases(x & x >= 0, -x & x < 0)"],
+    ["Cases", "{cases(x & x >= 0, -x & x < 0, delim: #none)}"],
   ],
 };
 
@@ -83,10 +83,10 @@ export async function buildExamples(wasm) {
   return Object.entries(topics).flatMap(([topic, entries]) =>
     entries.map(([name, source]) => {
       const { html, error } = compile(source);
-      const { text, warning } = readEquations(document, html);
-      if (!text?.italic || !text.plain)
+      const { text, preview, warning } = readEquations(document, html);
+      if (!preview || !text?.italic || !text.plain)
         throw new Error(source + " — " + (error ?? warning ?? "No output"));
-      return { topic, name, source, ...text };
+      return { topic, name, source, ...text, mathml: preview.outerHTML };
     }),
   );
 }

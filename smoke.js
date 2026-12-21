@@ -23,8 +23,23 @@ try {
       );
     }, value);
   await rendered(await page.inputValue("#source"));
-  assert.ok(await page.isVisible("math mfrac"));
-  assert.ok(await page.isVisible("math munderover"));
+  assert.ok(await page.isVisible("#equation math mfrac"));
+  assert.ok(await page.isVisible("#equation math munderover"));
+  const roots = "sqrt(x^2 + y^2) + root(3,x) + root(4,x)";
+  await page.fill("#source", roots);
+  await rendered(roots);
+  await page.click("#copy");
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "√(𝑥² + 𝑦²) + ∛𝑥 + ∜𝑥");
+  const aligned = await page.locator("#output").evaluate(async (output) => {
+    await document.fonts.ready;
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = getComputedStyle(output).font;
+    return [..."√∛∜"].every((sign) => {
+      const box = context.measureText(sign);
+      return box.actualBoundingBoxAscent > box.actualBoundingBoxDescent;
+    });
+  });
+  assert.ok(aligned, "Radicals should sit mostly above the text baseline");
   const directions = "cancel(a) + cancel(b,inverted:#true)";
   await page.fill("#source", directions);
   await rendered(directions);
@@ -34,7 +49,7 @@ try {
     ["down", "top right"],
   ]) {
     const gradient = await page
-      .locator(".cancel-" + kind)
+      .locator("#equation .cancel-" + kind)
       .evaluate((el) => getComputedStyle(el).backgroundImage);
     assert.ok(
       axis.split(" ").every((word) => gradient.includes(word)),
@@ -44,14 +59,14 @@ try {
   const extra = 'mat(1,2;3,4,augment:#1) + frac(a,b,style:"skewed") + overbrace(x+y,n)';
   await page.fill("#source", extra);
   await rendered(extra);
-  assert.equal(await page.locator("math .augment-left").count(), 2);
-  assert.ok(await page.isVisible("math .skewed msub"));
-  assert.ok(await page.isVisible("math mover mover"));
+  assert.equal(await page.locator("#equation math .augment-left").count(), 2);
+  assert.ok(await page.isVisible("#equation math .skewed msub"));
+  assert.ok(await page.isVisible("#equation math mover mover"));
   const decorated = "overline(x + y) + cancel(z)";
   await page.fill("#source", decorated);
   await rendered(decorated);
-  assert.ok(await page.isVisible("math mover"));
-  assert.ok(await page.isVisible("math .cancel-up"));
+  assert.ok(await page.isVisible("#equation math mover"));
+  assert.ok(await page.isVisible("#equation math .cancel-up"));
   await page.click("#copy");
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
@@ -59,7 +74,7 @@ try {
   );
   await page.fill("#source", "mat(1,2;3,4)");
   await rendered("mat(1,2;3,4)");
-  assert.ok(await page.isVisible("math mtable"));
+  assert.ok(await page.isVisible("#equation math mtable"));
   await page.fill("#source", "$ #(2+3) + a/b $");
   await rendered("#(2+3) + a/b");
   assert.equal(await page.inputValue("#output"), "5 + 𝑎⁄𝑏");
@@ -86,6 +101,17 @@ try {
   await rows.first().waitFor();
   const total = await rows.count();
   assert.ok(total >= 50);
+  for (const [name, selector] of [
+    ["Limit", "munder"],
+    ["Underbrace", "munder munder"],
+    ["Hat", "mover"],
+    ["Column vector", "mtable"],
+    ["Matrix", "mtable"],
+    ["Cases", "mtable"],
+  ]) {
+    const item = rows.filter({ has: page.getByText(name, { exact: true }) });
+    assert.ok(await item.locator(selector).first().isVisible(), name);
+  }
   await page.fill("#source", "A + B");
   await page.fill("#search", "±");
   assert.equal(await rows.count(), 1);

@@ -7,6 +7,8 @@ const italic = document.querySelector("#italic");
 let timer, outputs;
 function refresh() {
   output.value = (italic.checked ? outputs?.italic : outputs?.plain) ?? "";
+  output.classList.toggle("stacked", output.value.includes("\n"));
+  output.classList.toggle("circumflex", output.value.includes("\u0302"));
   copy.disabled = !output.value;
   copy.textContent = "Copy";
 }

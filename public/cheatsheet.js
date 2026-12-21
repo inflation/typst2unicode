@@ -5,9 +5,15 @@ function exampleButton(entry, use) {
   const result = document.createElement("span");
   name.textContent = entry.name;
   code.textContent = entry.source;
+  // The build exports the same validated MathML as the live preview.
+  if ("MathMLElement" in window && CSS.supports("display", "math")) result.innerHTML = entry.mathml;
+  else result.textContent = entry.italic;
   button.append(name, code, result);
   button.onclick = () => use(entry.source);
-  return { entry, button, result };
+  const keywords = [entry.name, entry.topic, entry.source, entry.italic, entry.plain]
+    .join(" ")
+    .toLowerCase();
+  return { entry, button, keywords };
 }
 
 export async function initCheatSheet({ source, italic, load }) {
@@ -37,11 +43,9 @@ export async function initCheatSheet({ source, italic, load }) {
   function filter() {
     const query = search.value.trim().toLowerCase();
     let count = 0;
-    for (const { entry, button, result } of rows) {
-      result.textContent = italic.checked ? entry.italic : entry.plain;
+    for (const { entry, button, keywords } of rows) {
       button.hidden = Boolean(
-        (topic.value && topic.value !== entry.topic) ||
-        !Object.values(entry).some((value) => value.toLowerCase().includes(query)),
+        (topic.value && topic.value !== entry.topic) || !keywords.includes(query),
       );
       if (!button.hidden) count++;
     }
@@ -52,6 +56,11 @@ export async function initCheatSheet({ source, italic, load }) {
   }
   topic.onchange = filter;
   search.oninput = filter;
-  italic.addEventListener("change", filter);
+  function describeOutput() {
+    for (const { entry, button } of rows)
+      button.title = italic.checked ? entry.italic : entry.plain;
+  }
+  italic.addEventListener("change", describeOutput);
+  describeOutput();
   filter();
 }

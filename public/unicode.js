@@ -40,7 +40,7 @@ function row(children) {
       !result ||
       /^[,;:!?)}\]]/u.test(text) ||
       /[({[]$/u.test(previous) ||
-      (text.startsWith("(") && /^\p{L}+$/u.test(previous)) ||
+      (text.startsWith("(") && /^\p{L}+[′″‴⁗]*$/u.test(previous)) ||
       ((previous === "−" || previous === "+") &&
         (result === previous || node.previousElementSibling?.getAttribute("form") === "prefix")) ||
       node.getAttribute("form") === "postfix" ||
@@ -80,6 +80,95 @@ function applyAugmentation(root) {
       for (const index of vline) cells.at(index)?.classList.add("augment-left");
     }
   }
+}
+// Stack standalone arrays. Keep nested arrays inline so a line break cannot
+// separate a denominator, exponent or adjacent operator from its operand.
+function standalone(node) {
+  let body = node;
+  while (body.localName === "mrow" && body.childElementCount === 1) body = body.firstElementChild;
+  const table = body.querySelector("mtable");
+  if (table && !table.classList.contains("multiline-equation")) {
+    let frame = table;
+    while (
+      frame.parentElement !== body &&
+      frame.parentElement?.localName === "mrow" &&
+      frame.parentElement.childElementCount === 1
+    )
+      frame = frame.parentElement;
+    if (body.localName === "mrow" && frame.parentElement === body) {
+      const left = frame.previousElementSibling?.textContent ?? "";
+      const right = frame.nextElementSibling?.textContent ?? "";
+      const fences = {
+        "()": ["⎛⎜⎝", "⎞⎟⎠"],
+        "[]": ["⎡⎢⎣", "⎤⎥⎦"],
+        "{}": ["⎧⎪⎩", "⎫⎪⎭"],
+        "||": ["│││", "│││"],
+      };
+      const pair =
+        fences[left + right] ??
+        (table.classList.contains("cases") && ["{", "}"].includes(left + right)
+          ? fences["{}"]
+          : null);
+      if (
+        pair &&
+        table.children.length > 1 &&
+        body.childElementCount <= 3 &&
+        !table.querySelector("mtable")
+      )
+        return stackedTable(table, pair);
+    }
+  }
+  if (
+    body.localName === "munder" &&
+    body.firstElementChild?.localName === "munder" &&
+    body.firstElementChild.lastElementChild.textContent === "⏟"
+  ) {
+    const expression = unicode(body.firstElementChild.firstElementChild);
+    const label = unicode(body.lastElementChild);
+    const width = Math.max(3, lengthOf(expression), lengthOf(label));
+    const center = (text) => " ".repeat(Math.floor((width - lengthOf(text)) / 2)) + text;
+    const start = Math.floor((width - 3) / 2);
+    return [
+      center(expression),
+      "╰" + "─".repeat(start) + "┬" + "─".repeat(width - 3 - start) + "╯",
+      center(label),
+    ].join("\n");
+  }
+  return unicode(node);
+}
+function lengthOf(text) {
+  return Array.from(graphemes.segment(text)).length;
+}
+function stackedTable(table, [left, right]) {
+  const rows = [...table.children];
+  const cells = rows.map((tr) => [...tr.children].map(unicode));
+  const widths = [];
+  for (const row of cells)
+    row.forEach((value, j) => {
+      widths[j] = Math.max(widths[j] ?? 0, lengthOf(value));
+    });
+  const lines = [];
+  for (const [i, row] of cells.entries()) {
+    const nodes = rows[i].children;
+    const line = row
+      .map((value, j) => {
+        const gap = !j ? "" : nodes[j].classList.contains("augment-left") ? " │ " : "  ";
+        return gap + value + " ".repeat(widths[j] - lengthOf(value));
+      })
+      .join("");
+    if (nodes[0]?.classList.contains("augment-top")) lines.push("─".repeat(lengthOf(line)));
+    lines.push(line);
+  }
+  if (left === "⎧⎪⎩" && lines.length % 2 === 0) {
+    lines.splice(lines.length / 2, 0, " ".repeat(lengthOf(lines[0])));
+  }
+  return lines
+    .map((line, i) => {
+      if (left === "⎧⎪⎩" && i === Math.floor(lines.length / 2)) return "⎨ " + line + " ⎬";
+      const k = i === 0 ? 0 : i === lines.length - 1 ? 2 : 1;
+      return left[k] + " " + line + " " + right[k];
+    })
+    .join("\n");
 }
 export function unicode(node) {
   const children = [...node.children];
@@ -124,6 +213,7 @@ export function unicode(node) {
       return mark ? decorate(value, mark) : value;
     }
     case "math":
+      return children.length === 1 ? standalone(base) : row(children);
     case "mstyle":
     case "mpadded":
     case "mtd":
@@ -132,7 +222,8 @@ export function unicode(node) {
       const a = unicode(base),
         b = unicode(first);
       if (node.getAttribute("linethickness") === "0") return a + " choose " + b;
-      return fractions[a + "/" + b] ?? group(a) + "⁄" + group(b);
+      const numerator = /^\p{L}+\([^()]+\)$/u.test(a) ? a : group(a);
+      return fractions[a + "/" + b] ?? numerator + "⁄" + group(b);
     }
     case "msqrt":
       return "√" + group(row(children));
@@ -144,6 +235,8 @@ export function unicode(node) {
     }
     case "mover":
     case "munder":
+      if (node.localName === "munder" && base.textContent === "lim")
+        return "lim(" + unicode(first) + ")";
       if (node.getAttribute("accent") === "true" || node.getAttribute("accentunder") === "true") {
         const mark = unicode(first);
         return mark === "\u0305" || mark === "\u0332"

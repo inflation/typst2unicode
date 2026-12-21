@@ -29,7 +29,8 @@ Select **Restore my equation** to return to your original input.
 The preview uses MathML. If the browser cannot display MathML, the editor uses SVG.
 Unicode text cannot reproduce every part of the layout.
 
-- The editor writes fractions and matrices on one line.
+- The editor uses separate lines for standalone matrices and column vectors.
+- Use a monospaced font to align the columns. Matrices inside larger expressions use one line.
 - If Unicode lacks a subscript or superscript, the editor keeps the `_` or `^` notation.
 - The font in the destination application can change the appearance of marks and symbols.
 
